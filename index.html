@@ -1,0 +1,289 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>경복궁 · 서울 길찾기 · 날씨</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      display: grid;
+      grid-template-rows: auto minmax(0, 1fr);
+      height: 100vh;
+      height: 100dvh;
+      font: 16px system-ui, sans-serif;
+      background: #f5f7fa;
+    }
+    nav {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 6px;
+      padding: 8px;
+      background: #102837;
+    }
+    nav a {
+      display: grid;
+      place-items: center;
+      min-height: 44px;
+      padding: 8px 4px;
+      border-radius: 8px;
+      color: #f2f8fa;
+      text-align: center;
+      text-decoration: none;
+      font-size: clamp(0.8rem, 3.5vw, 1rem);
+    }
+    nav a:hover { background: #254555; }
+    nav a[aria-current="true"] {
+      background: #c6f2e7;
+      color: #12392e;
+      font-weight: 700;
+    }
+    nav a:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+    main { min-width: 0; min-height: 0; }
+    iframe { display: block; width: 100%; height: 100%; border: 0; background: #fff; }
+
+    /* ===== [추가] 첫화면 UI 스타일 ===== */
+    main {
+      position: relative;
+    }
+    #home-screen {
+      position: absolute;
+      inset: 0;
+      z-index: 10;
+      overflow-y: auto;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 32px 20px;
+      background: linear-gradient(180deg, #eef3f7 0%, #e1e9f0 100%);
+      color: #102837;
+    }
+    #home-screen[hidden] {
+      display: none;
+    }
+    .home-wrap {
+      width: 100%;
+      max-width: 920px;
+      margin: auto;
+    }
+    .home-header {
+      text-align: center;
+      margin-bottom: 28px;
+    }
+    .home-badge {
+      display: inline-block;
+      padding: 5px 12px;
+      border-radius: 999px;
+      background: #102837;
+      color: #c6f2e7;
+      font-size: 0.78rem;
+      font-weight: 700;
+      letter-spacing: 0.5px;
+      margin-bottom: 10px;
+    }
+    .home-header h1 {
+      margin: 0 0 8px;
+      font-size: clamp(1.45rem, 4vw, 2rem);
+      letter-spacing: -0.5px;
+      color: #102837;
+    }
+    .home-header p {
+      margin: 0;
+      font-size: 0.95rem;
+      color: #465b69;
+    }
+    .home-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+      gap: 16px;
+    }
+    .home-card {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      text-align: left;
+      padding: 24px 22px;
+      border: 1px solid #cfdbe3;
+      border-radius: 16px;
+      background: #ffffff;
+      color: #102837;
+      font: inherit;
+      cursor: pointer;
+      box-shadow: 0 4px 14px rgba(16, 40, 55, 0.06);
+      transition: transform 0.16s ease, box-shadow 0.16s ease, border-color 0.16s ease;
+    }
+    .home-card:hover {
+      transform: translateY(-4px);
+      border-color: #102837;
+      box-shadow: 0 12px 24px rgba(16, 40, 55, 0.13);
+    }
+    .home-card:focus-visible {
+      outline: 3px solid #102837;
+      outline-offset: 2px;
+    }
+    .home-icon {
+      font-size: 2.1rem;
+      line-height: 1;
+      margin-bottom: 14px;
+    }
+    .home-tag {
+      display: inline-block;
+      padding: 3px 9px;
+      border-radius: 6px;
+      background: #e6f7f2;
+      color: #12392e;
+      font-size: 0.75rem;
+      font-weight: 700;
+      margin-bottom: 8px;
+    }
+    .home-card h2 {
+      margin: 0 0 8px;
+      font-size: 1.18rem;
+      color: #102837;
+    }
+    .home-card p {
+      margin: 0 0 18px;
+      font-size: 0.88rem;
+      line-height: 1.55;
+      color: #516674;
+      flex: 1;
+    }
+    .home-cta {
+      font-size: 0.86rem;
+      font-weight: 700;
+      color: #102837;
+    }
+    #home-fab {
+      position: absolute;
+      right: 14px;
+      bottom: 14px;
+      z-index: 9;
+      padding: 9px 14px;
+      border: 1px solid #254555;
+      border-radius: 999px;
+      background: #102837;
+      color: #f2f8fa;
+      font: inherit;
+      font-size: 0.82rem;
+      font-weight: 700;
+      cursor: pointer;
+      box-shadow: 0 4px 12px rgba(16, 40, 55, 0.25);
+    }
+    #home-fab:hover {
+      background: #254555;
+    }
+    #home-fab[hidden] {
+      display: none;
+    }
+    @media (max-width: 640px) {
+      #home-screen {
+        align-items: flex-start;
+        padding: 22px 14px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <nav aria-label="서비스 선택">
+    <a href="./경복궁앱/Gyeongbokgung.html" target="app-view" aria-current="true">경복궁 탐방</a>
+    <a href="./Seoul_GoogleMaps_GPS_Navigation.html/Seoul_GoogleMaps_GPS_Navigation.html" target="app-view">서울 길찾기</a>
+    <a href="./weather_step06/weather-app-integrated.html" target="app-view">지역별 날씨</a>
+  </nav>
+  <main>
+    <iframe name="app-view" src="./Gyeongbokgung.html" title="경복궁 탐방"
+      allow="geolocation *; fullscreen *"></iframe>
+
+    <!-- ===== [추가] 첫화면 UI 마크업 ===== -->
+    <section id="home-screen" aria-label="첫화면 서비스 안내">
+      <div class="home-wrap">
+        <header class="home-header">
+          <span class="home-badge">WEB APP PORTAL</span>
+          <h1>경복궁 · 서울 길찾기 · 날씨</h1>
+          <p>이용할 서비스를 선택하면 한 화면에서 바로 실행됩니다.</p>
+        </header>
+
+        <div class="home-grid">
+          <button type="button" class="home-card" data-nav-index="0">
+            <span class="home-icon" aria-hidden="true">🏯</span>
+            <span class="home-tag">문화유산 탐방</span>
+            <h2>경복궁 탐방</h2>
+            <p>조선의 법궁 경복궁의 역사와 건축물 소개, 영상·테마 음악 감상 및 사진 갤러리를 둘러봅니다.</p>
+            <span class="home-cta">바로가기 →</span>
+          </button>
+
+          <button type="button" class="home-card" data-nav-index="1">
+            <span class="home-icon" aria-hidden="true">🗺️</span>
+            <span class="home-tag">지도 · GPS 내비게이션</span>
+            <h2>서울 길찾기</h2>
+            <p>서울 지역 장소 검색, 현위치 GPS 추적 및 대중교통·자동차·도보·자전거 경로를 안내합니다.</p>
+            <span class="home-cta">바로가기 →</span>
+          </button>
+
+          <button type="button" class="home-card" data-nav-index="2">
+            <span class="home-icon" aria-hidden="true">🌤️</span>
+            <span class="home-tag">기상 정보 · 예보</span>
+            <h2>지역별 날씨</h2>
+            <p>모의 데이터와 실시간 API를 전환하며 현재 기온, 24시간 기온 그래프 및 7일 예보를 확인합니다.</p>
+            <span class="home-cta">바로가기 →</span>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <button type="button" id="home-fab" hidden>🏠 첫화면</button>
+  </main>
+  <script>
+    const frame = document.querySelector('iframe');
+    const links = document.querySelectorAll('nav a');
+    links.forEach((link) => {
+      link.addEventListener('click', (event) => {
+        if (event.defaultPrevented || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+        links.forEach((item) => item.removeAttribute('aria-current'));
+        link.setAttribute('aria-current', 'true');
+        frame.title = link.textContent;
+      });
+    });
+
+    /* ===== [추가] 첫화면 UI 동작 스크립트 ===== */
+    const homeScreen = document.getElementById('home-screen');
+    const homeFab = document.getElementById('home-fab');
+    const homeCards = document.querySelectorAll('.home-card');
+
+    function openHomeScreen() {
+      homeScreen.hidden = false;
+      homeFab.hidden = true;
+      links.forEach((item) => item.removeAttribute('aria-current'));
+    }
+
+    function closeHomeScreen() {
+      homeScreen.hidden = true;
+      homeFab.hidden = false;
+    }
+
+    // 초기 진입 시 첫화면 표시 상태에 맞춰 상단 메뉴 활성 표시 초기화
+    openHomeScreen();
+
+    // 첫화면 카드 클릭 시 해당하는 상단 nav 링크를 실행하여 iframe에 로드
+    homeCards.forEach((card) => {
+      card.addEventListener('click', () => {
+        const index = Number(card.dataset.navIndex);
+        if (links[index]) {
+          links[index].click();
+        }
+      });
+    });
+
+    // 상단 nav 링크를 직접 클릭했을 때도 첫화면 닫기
+    links.forEach((link) => {
+      link.addEventListener('click', (event) => {
+        if (event.defaultPrevented || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+        closeHomeScreen();
+      });
+    });
+
+    // 우측 하단 '첫화면' 버튼 클릭 시 첫화면으로 복귀
+    homeFab.addEventListener('click', openHomeScreen);
+  </script>
+</body>
+</html>
